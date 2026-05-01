@@ -1,20 +1,20 @@
 "use client"
 
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+
 import * as React from "react"
 
 import { Input } from "@/components/ui/input"
 
-interface User {
-    id: number
-    name: string
-    email: string
-    website: string
-}
+import { User } from "@/lib/api/users"
 
-const TableUsers: React.FC<{ initialUsers: User[] }> = ({ initialUsers }: { initialUsers: User[] }) => {
+const TableUsers: React.FC<{ initialUsers: User[] }> = ({ initialUsers }) => {
     const [search, setSearch] = React.useState("")
     const [debouncedSearch, setDebouncedSearch] = React.useState("")
     const [sortOrder, setSortOrder] = React.useState<"asc" | "desc">("asc")
+
+    const router = useRouter()
 
     // Debounce search input
     React.useEffect(() => {
@@ -71,15 +71,26 @@ const TableUsers: React.FC<{ initialUsers: User[] }> = ({ initialUsers }: { init
                             filteredAndSortedUsers.map((user) => (
                                 <tr
                                     key={user.id}
-                                    className="border-b transition-colors hover:bg-muted/30"
+                                    className="border-b transition-colors hover:bg-muted/30 cursor-pointer group"
+                                    onClick={() => router.push(`/users/${user.id}`)}
                                 >
-                                    <td className="p-4 align-middle font-medium">{user.name}</td>
+                                    <td className="p-4 align-middle font-medium">
+                                        <Link
+                                            href={`/users/${user.id}`}
+                                            className="text-primary hover:underline"
+                                            onClick={(e) => e.stopPropagation()}
+                                        >
+                                            {user.name}
+                                        </Link>
+                                    </td>
                                     <td className="p-4 align-middle text-muted-foreground">{user.email}</td>
                                     <td className="p-4 align-middle">
                                         <a
                                             href={`https://${user.website}`}
                                             target="_blank"
+                                            rel="noopener noreferrer"
                                             className="text-primary hover:underline"
+                                            onClick={(e) => e.stopPropagation()}
                                         >
                                             {user.website}
                                         </a>
