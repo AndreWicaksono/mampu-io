@@ -196,6 +196,7 @@ export default function TableUsers({ initialUsers }: { initialUsers: EnrichedUse
                                 <thead className="bg-muted/50 border-b">
                                     <tr>
                                         <th className="p-4 font-semibold">Name</th>
+                                        <th className="p-4 font-semibold">Website</th>
                                         <th className="p-4 font-semibold text-center">Activity</th>
                                         <th className="p-4 font-semibold text-right">Action</th>
                                     </tr>
@@ -208,6 +209,17 @@ export default function TableUsers({ initialUsers }: { initialUsers: EnrichedUse
                                             <td className="p-4">
                                                 <div className="font-bold text-foreground">{user.name}</div>
                                                 <div className="text-xs text-muted-foreground">{user.email}</div>
+                                            </td>
+                                            <td className="p-4">
+                                                <a
+                                                    href={`https://${user.website}`}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    onClick={(e) => e.stopPropagation()}
+                                                    className="text-xs text-primary hover:underline truncate max-w-[140px] block"
+                                                >
+                                                    {user.website}
+                                                </a>
                                             </td>
                                             <td className="p-4">
                                                 <div className="flex justify-center gap-2">
@@ -238,7 +250,16 @@ export default function TableUsers({ initialUsers }: { initialUsers: EnrichedUse
                                     className="p-5 bg-card border border-border rounded-2xl shadow-sm active:scale-[0.98] transition-transform"
                                 >
                                     <div className="font-black text-lg mb-1">{user.name}</div>
-                                    <div className="text-sm text-muted-foreground mb-4">{user.email}</div>
+                                    <div className="text-xs text-muted-foreground">{user.email}</div>
+                                    <a
+                                        href={`https://${user.website}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        onClick={(e) => e.stopPropagation()}
+                                        className="text-xs text-primary hover:underline block mb-3 truncate"
+                                    >
+                                        {user.website}
+                                    </a>
                                     <div className="flex flex-wrap gap-2">
                                         <Badge variant="outline">Posts: {user.totalPosts}</Badge>
                                         <Badge variant="secondary">Pending: {user.pendingTodos}</Badge>

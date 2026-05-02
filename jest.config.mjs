@@ -12,6 +12,8 @@ const config = {
     moduleNameMapper: {
         '^@/(.*)$': '<rootDir>/$1',
     },
+    // Keep Playwright E2E tests out of Jest
+    testPathIgnorePatterns: ['/node_modules/', '<rootDir>/e2e/'],
 }
 
 export default createJestConfig(config)

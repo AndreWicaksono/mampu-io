@@ -14,7 +14,7 @@ describe("UserActivityTabs", () => {
         expect(screen.getByText("Test Post")).toBeInTheDocument();
 
         // Click Tasks tab
-        const tasksTab = screen.getByRole("button", { name: /tasks/i });
+        const tasksTab = screen.getByRole("tab", { name: /tasks/i });
         await userEvent.click(tasksTab);
 
         expect(screen.getByText("Test Todo")).toBeInTheDocument();
