@@ -15,8 +15,12 @@ export default function UserActivityTabs({ posts, todos }: UserActivityTabsProps
     return (
         <div className="space-y-6">
             {/* Tab Navigation */}
-            <div className="flex border-b border-border">
+            <div className="flex border-b border-border" role="tablist">
                 <button
+                    role="tab"
+                    aria-selected={activeTab === "posts"}
+                    aria-controls="panel-posts"
+                    id="tab-posts"
                     onClick={() => setActiveTab("posts")}
                     className={`px-6 py-3 text-sm font-semibold transition-colors relative ${activeTab === "posts"
                         ? "text-primary border-b-2 border-primary"
@@ -26,6 +30,10 @@ export default function UserActivityTabs({ posts, todos }: UserActivityTabsProps
                     Posts ({posts.length})
                 </button>
                 <button
+                    role="tab"
+                    aria-selected={activeTab === "todos"}
+                    aria-controls="panel-todos"
+                    id="tab-todos"
                     onClick={() => setActiveTab("todos")}
                     className={`px-6 py-3 text-sm font-semibold transition-colors relative ${activeTab === "todos"
                         ? "text-primary border-b-2 border-primary"
@@ -39,7 +47,12 @@ export default function UserActivityTabs({ posts, todos }: UserActivityTabsProps
             {/* Tab Content */}
             <div className="min-h-[400px]">
                 {activeTab === "posts" ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div
+                        id="panel-posts"
+                        role="tabpanel"
+                        aria-labelledby="tab-posts"
+                        className="grid grid-cols-1 md:grid-cols-2 gap-4"
+                    >
                         {posts.map((post) => (
                             <div
                                 key={post.id}
@@ -55,7 +68,12 @@ export default function UserActivityTabs({ posts, todos }: UserActivityTabsProps
                         ))}
                     </div>
                 ) : (
-                    <div className="max-w-2xl border border-border rounded-xl divide-y divide-border overflow-hidden">
+                    <div
+                        id="panel-todos"
+                        role="tabpanel"
+                        aria-labelledby="tab-todos"
+                        className="max-w-2xl border border-border rounded-xl divide-y divide-border overflow-hidden"
+                    >
                         {todos.map((todo) => (
                             <div
                                 key={todo.id}

@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input"
 
 import { EnrichedUser } from "@/lib/api/users"
 
+const PAGE_SIZE = 5
+
 export default function TableUsers({ initialUsers }: { initialUsers: EnrichedUser[] }) {
     const router = useRouter()
     const pathname = usePathname()
@@ -20,22 +22,14 @@ export default function TableUsers({ initialUsers }: { initialUsers: EnrichedUse
     const filter = searchParams.get("filter") || "all"
     const sort = searchParams.get("sort") || "name_asc"
     const searchParamValue = searchParams.get("search") || ""
+    const currentPage = Number(searchParams.get("page") || "1")
 
     // Local input state — follows what the user is typing, not the URL.
-    // The table filters against this instantly for live feedback,
-    // but the URL only updates when the user explicitly commits (button / Enter).
     const [localSearch, setLocalSearch] = React.useState(searchParamValue)
 
     /**
      * lastPushedSearchRef — tracks what WE last wrote to the URL.
-     *
-     * When searchParamValue changes it is for one of two reasons:
-     *   (a) Our own router.push() resolved  → do NOT sync into localSearch,
-     *       the user may already be composing a follow-up query.
-     *   (b) External navigation (Back/Fwd)  → DO sync, the URL is the truth now.
-     *
-     * Comparing against this ref lets us tell (a) from (b) without relying on
-     * isPending, which can drop to false between keystrokes for fast navigations.
+     * Lets us distinguish our own push vs Back/Fwd navigation.
      */
     const lastPushedSearchRef = React.useRef(searchParamValue)
 
@@ -47,44 +41,52 @@ export default function TableUsers({ initialUsers }: { initialUsers: EnrichedUse
         }
     }, [searchParamValue])
 
-    // Commit the current localSearch to the URL explicitly.
-    // Every call is a push() — the user made a conscious decision, so this
-    // entry belongs in history. Back should return here.
-    const commitSearch = (value: string) => {
-        const trimmed = value.trim()
+    // ------------------------------------------------------------------
+    // Helpers to build updated URLSearchParams
+    // ------------------------------------------------------------------
+
+    /** Apply filter/sort/search changes and always reset page to 1. */
+    const pushParams = (overrides: Record<string, string | null>) => {
         const params = new URLSearchParams(searchParams.toString())
-        if (trimmed) params.set("search", trimmed)
-        else params.delete("search")
-
-        lastPushedSearchRef.current = trimmed
-
+        // Always reset page when any filter changes
+        params.delete("page")
+        for (const [k, v] of Object.entries(overrides)) {
+            if (v === null || v === "" || v === "all") params.delete(k)
+            else params.set(k, v)
+        }
         startTransition(() => {
             router.push(`${pathname}?${params.toString()}`, { scroll: false })
         })
     }
 
-    // <form> onSubmit handles all three commit gestures in one place:
-    //   • Click the Search button
-    //   • Press Enter on desktop
-    //   • Tap the action key ("Go" / "Search") on a mobile virtual keyboard
+    const goToPage = (page: number) => {
+        const params = new URLSearchParams(searchParams.toString())
+        if (page <= 1) params.delete("page")
+        else params.set("page", String(page))
+        startTransition(() => {
+            router.push(`${pathname}?${params.toString()}`, { scroll: false })
+        })
+    }
+
+    // Commit the current localSearch to the URL explicitly.
+    const commitSearch = (value: string) => {
+        const trimmed = value.trim()
+        lastPushedSearchRef.current = trimmed
+        pushParams({ search: trimmed || null })
+    }
+
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault()
         commitSearch(localSearch)
     }
 
-    // Filter / sort are intentional view changes — push() so Back undoes them
     const handleParamChange = (key: string, value: string) => {
-        const params = new URLSearchParams(searchParams.toString())
-        if (value && value !== "all") params.set(key, value)
-        else params.delete(key)
-
-        startTransition(() => {
-            router.push(`${pathname}?${params.toString()}`, { scroll: false })
-        })
+        pushParams({ [key]: value })
     }
 
-    // Table filters against the committed URL value only.
-    // localSearch is purely input state — results only update on explicit commit.
+    // ------------------------------------------------------------------
+    // Filter / sort (all rows, before slicing)
+    // ------------------------------------------------------------------
     const filteredAndSorted = React.useMemo(() => {
         let result = initialUsers.filter(u =>
             u.name.toLowerCase().includes(searchParamValue.toLowerCase()) ||
@@ -110,6 +112,16 @@ export default function TableUsers({ initialUsers }: { initialUsers: EnrichedUse
         })
     }, [initialUsers, searchParamValue, filter, sort])
 
+    // ------------------------------------------------------------------
+    // Pagination
+    // ------------------------------------------------------------------
+    const totalPages = Math.max(1, Math.ceil(filteredAndSorted.length / PAGE_SIZE))
+    // Clamp page to valid range in case filters reduce the total
+    const safePage = Math.min(Math.max(1, currentPage), totalPages)
+    const pageStart = (safePage - 1) * PAGE_SIZE
+    const pageEnd = pageStart + PAGE_SIZE
+    const pageRows = filteredAndSorted.slice(pageStart, pageEnd)
+
     const isFiltered = localSearch !== "" || filter !== "all"
 
     return (
@@ -122,7 +134,6 @@ export default function TableUsers({ initialUsers }: { initialUsers: EnrichedUse
                   *   - Desktop Enter key
                   *   - Click the Search button
                   *   - Mobile virtual keyboard action key ("Go" / "Search" / "Done")
-                  *     because the input has type="search" and sits inside a form.
                   */}
                 <form
                     onSubmit={handleSubmit}
@@ -156,7 +167,7 @@ export default function TableUsers({ initialUsers }: { initialUsers: EnrichedUse
                     className="border border-border rounded-md px-3 py-2 text-sm bg-background cursor-pointer hover:bg-muted/50 transition-colors h-10 w-full md:w-auto focus:ring-2 focus:ring-primary outline-none"
                 >
                     <option value="all">All Directory</option>
-                    <option value="power_users">Top Contributors ({">"}5 Posts)</option>
+                    <option value="power_users">Top Contributors ({">"} 5 Posts)</option>
                     <option value="efficient">High Completion Rate</option>
                     <option value="high_backlog">High Backlog (10+ Pending)</option>
                 </select>
@@ -190,7 +201,7 @@ export default function TableUsers({ initialUsers }: { initialUsers: EnrichedUse
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-border">
-                                    {filteredAndSorted.map(user => (
+                                    {pageRows.map(user => (
                                         <tr key={user.id}
                                             className="hover:bg-slate-100/80 transition-colors hover:cursor-pointer"
                                             onClick={() => router.push(`/users/${user.id}`)}>
@@ -220,7 +231,7 @@ export default function TableUsers({ initialUsers }: { initialUsers: EnrichedUse
 
                         {/* Mobile Card View */}
                         <div className="grid grid-cols-1 gap-4 md:hidden">
-                            {filteredAndSorted.map(user => (
+                            {pageRows.map(user => (
                                 <div
                                     key={user.id}
                                     onClick={() => router.push(`/users/${user.id}`)}
@@ -235,6 +246,66 @@ export default function TableUsers({ initialUsers }: { initialUsers: EnrichedUse
                                 </div>
                             ))}
                         </div>
+
+                        {/* Pagination Controls */}
+                        {totalPages > 1 && (
+                            <div className="flex items-center justify-between mt-6 gap-4">
+                                <p className="text-sm text-muted-foreground">
+                                    Showing{" "}
+                                    <span className="font-semibold text-foreground">
+                                        {pageStart + 1}–{Math.min(pageEnd, filteredAndSorted.length)}
+                                    </span>{" "}
+                                    of{" "}
+                                    <span className="font-semibold text-foreground">{filteredAndSorted.length}</span>{" "}
+                                    users
+                                </p>
+
+                                <nav
+                                    className="flex items-center gap-1"
+                                    aria-label="Pagination"
+                                >
+                                    {/* Prev */}
+                                    <button
+                                        id="pagination-prev"
+                                        onClick={() => goToPage(safePage - 1)}
+                                        disabled={safePage <= 1 || isPending}
+                                        aria-label="Previous page"
+                                        className="flex items-center justify-center w-9 h-9 rounded-lg border border-border bg-background text-sm font-medium hover:bg-muted/60 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                                    >
+                                        ‹
+                                    </button>
+
+                                    {/* Page numbers */}
+                                    {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
+                                        <button
+                                            key={page}
+                                            id={`pagination-page-${page}`}
+                                            onClick={() => goToPage(page)}
+                                            disabled={isPending}
+                                            aria-current={page === safePage ? "page" : undefined}
+                                            className={`w-9 h-9 rounded-lg border text-sm font-medium transition-colors
+                                                ${page === safePage
+                                                    ? "border-primary bg-primary text-primary-foreground"
+                                                    : "border-border bg-background hover:bg-muted/60"
+                                                } disabled:opacity-40`}
+                                        >
+                                            {page}
+                                        </button>
+                                    ))}
+
+                                    {/* Next */}
+                                    <button
+                                        id="pagination-next"
+                                        onClick={() => goToPage(safePage + 1)}
+                                        disabled={safePage >= totalPages || isPending}
+                                        aria-label="Next page"
+                                        className="flex items-center justify-center w-9 h-9 rounded-lg border border-border bg-background text-sm font-medium hover:bg-muted/60 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                                    >
+                                        ›
+                                    </button>
+                                </nav>
+                            </div>
+                        )}
                     </>
                 ) : (
                     <div className="py-20 text-center border-2 border-dashed border-border rounded-2xl bg-muted/20">

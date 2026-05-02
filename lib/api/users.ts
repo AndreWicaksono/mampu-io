@@ -50,7 +50,7 @@ export async function getUsers(): Promise<User[]> {
         throw new Error("API URL is not configured")
     }
 
-    const res = await fetch(url, { next: { revalidate: 3600 } }) // Cache for 1 hour
+    const res = await fetch(url, { next: { revalidate: 60 } }) // ISR: revalidate every 60 s
 
     if (!res.ok) {
         throw new Error("Failed to fetch users data")
@@ -66,7 +66,7 @@ export async function getUserById(id: string): Promise<User> {
     }
     const url = `${baseUrl}/${id}`;
 
-    const res = await fetch(url, { next: { revalidate: 3600 } }); // Cache for 1 hour
+    const res = await fetch(url, { next: { revalidate: 60 } }); // ISR: revalidate every 60 s
 
     if (!res.ok) {
         throw new Error(`Failed to fetch user with ID ${id}`);
@@ -75,12 +75,12 @@ export async function getUserById(id: string): Promise<User> {
 }
 
 export async function getPosts(): Promise<Post[]> {
-    const res = await fetch(`${process.env.API_URL}/posts`, { next: { revalidate: 3600 } });
+    const res = await fetch(`${process.env.API_URL}/posts`, { next: { revalidate: 60 } }); // ISR: revalidate every 60 s
     return res.json();
 }
 
 export async function getTodos(): Promise<Todo[]> {
-    const res = await fetch(`${process.env.API_URL}/todos`, { next: { revalidate: 3600 } });
+    const res = await fetch(`${process.env.API_URL}/todos`, { next: { revalidate: 60 } }); // ISR: revalidate every 60 s
     return res.json();
 }
 
