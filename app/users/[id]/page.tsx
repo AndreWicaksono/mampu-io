@@ -2,11 +2,14 @@ import { Metadata } from "next";
 
 import { Suspense } from "react";
 
-import { getUserById } from "@/lib/api/users";
 
 import UserDetailsCard from "@/app/users/[id]/components/CardUserDetails/UserDetailsCard";
 import UserDetailsError from "@/app/users/[id]/components/CardUserDetails/UserDetailsError";
 import UserDetailsLoading from "@/app/users/[id]/components/CardUserDetails/UserDetailsLoading";
+
+import { getUserById, getPostsByUserId, getTodosByUserId } from "@/lib/api/users";
+
+import UserActivityTabs from "./components/UserActivityTabs";
 
 interface UserDetailsPageProps {
     params: Promise<{
@@ -37,10 +40,19 @@ export async function generateMetadata({ params }: UserDetailsPageProps): Promis
 
 async function UserDetailsFetcher({ id }: { id: string }) {
     try {
-        const user = await getUserById(id);
-        return <UserDetailsCard user={user} />;
+        const [user, posts, todos] = await Promise.all([
+            getUserById(id),
+            getPostsByUserId(id),
+            getTodosByUserId(id)
+        ]);
+
+        return (
+            <div className="space-y-10">
+                <UserDetailsCard user={user} />
+                <UserActivityTabs posts={posts} todos={todos} />
+            </div>
+        );
     } catch (error) {
-        console.error("UserDetailsFetcher Error:", error);
         return <UserDetailsError />;
     }
 }

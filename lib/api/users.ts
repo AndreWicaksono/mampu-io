@@ -1,4 +1,5 @@
 import 'server-only'
+
 export interface User {
     id: number;
     name: string;
@@ -23,8 +24,28 @@ export interface User {
     };
 }
 
-export async function getUsers() {
-    const url = process.env.USERS_API_URL
+export interface Post {
+    userId: number;
+    id: number;
+    title: string;
+    body: string;
+}
+
+export interface Todo {
+    userId: number;
+    id: number;
+    title: string;
+    completed: boolean;
+}
+
+export interface EnrichedUser extends User {
+    totalPosts: number;
+    completedTodos: number;
+    pendingTodos: number;
+}
+
+export async function getUsers(): Promise<User[]> {
+    const url = `${process.env.API_URL}/users`
     if (!url) {
         throw new Error("API URL is not configured")
     }
@@ -39,7 +60,7 @@ export async function getUsers() {
 }
 
 export async function getUserById(id: string): Promise<User> {
-    const baseUrl = process.env.USERS_API_URL;
+    const baseUrl = `${process.env.API_URL}/users`;
     if (!baseUrl) {
         throw new Error("API URL is not configured");
     }
@@ -50,5 +71,26 @@ export async function getUserById(id: string): Promise<User> {
     if (!res.ok) {
         throw new Error(`Failed to fetch user with ID ${id}`);
     }
+    return res.json();
+}
+
+export async function getPosts(): Promise<Post[]> {
+    const res = await fetch(`${process.env.API_URL}/posts`, { next: { revalidate: 3600 } });
+    return res.json();
+}
+
+export async function getTodos(): Promise<Todo[]> {
+    const res = await fetch(`${process.env.API_URL}/todos`, { next: { revalidate: 3600 } });
+    return res.json();
+}
+
+// Add these to fetch user-specific data for the detail page
+export async function getPostsByUserId(id: string): Promise<Post[]> {
+    const res = await fetch(`${process.env.API_URL}/posts?userId=${id}`);
+    return res.json();
+}
+
+export async function getTodosByUserId(id: string): Promise<Todo[]> {
+    const res = await fetch(`${process.env.API_URL}/todos?userId=${id}`);
     return res.json();
 }

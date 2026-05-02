@@ -1,6 +1,6 @@
 import { Suspense } from "react"
 
-import { getUsers } from "@/lib/api/users"
+import { EnrichedUser, getPosts, getTodos, getUsers } from "@/lib/api/users"
 
 import TableUsers from "./components/TableUsers/TableUsers"
 import TableUsersError from "./components/TableUsers/TableUsersError"
@@ -8,12 +8,21 @@ import TableUsersLoading from "./components/TableUsers/TableUsersLoading"
 
 async function UsersListFetcher() {
     try {
-        const users = await getUsers()
-        return <TableUsers initialUsers={users} />
-    } catch (error) {
-        // Log error for internal monitoring
-        console.error("UsersListFetcher Error:", error)
+        const [users, posts, todos] = await Promise.all([
+            getUsers(),
+            getPosts(),
+            getTodos()
+        ]);
 
+        const enrichedUsers: EnrichedUser[] = users.map(user => ({
+            ...user,
+            totalPosts: posts.filter(p => p.userId === user.id).length,
+            completedTodos: todos.filter(t => t.userId === user.id && t.completed).length,
+            pendingTodos: todos.filter(t => t.userId === user.id && !t.completed).length,
+        }));
+
+        return <TableUsers initialUsers={enrichedUsers} />
+    } catch (error) {
         return <TableUsersError />
     }
 }
