@@ -9,7 +9,6 @@ import { Input } from "@/components/ui/input"
 
 import { EnrichedUser } from "@/lib/api/users"
 
-
 export default function TableUsers({ initialUsers }: { initialUsers: EnrichedUser[] }) {
     const router = useRouter()
     const pathname = usePathname()
@@ -109,7 +108,7 @@ export default function TableUsers({ initialUsers }: { initialUsers: EnrichedUse
             if (sort === "name_desc") return b.name.localeCompare(a.name)
             return 0
         })
-    }, [initialUsers, localSearch, filter, sort])
+    }, [initialUsers, searchParamValue, filter, sort])
 
     const isFiltered = localSearch !== "" || filter !== "all"
 
